@@ -1,8 +1,7 @@
 name: Notploy Deployment
 description: >-
-  Deploy an application or compose service to a Notploy instance from GitHub
-  Actions, wait for the result and report it back to the run (outputs, job
-  summary, commit status or GitHub Deployment).
+  Deploy an Application or Compose service to Notploy from GitHub Actions and
+  report the outcome.
 author: Sky Genesis Enterprise
 
 branding:

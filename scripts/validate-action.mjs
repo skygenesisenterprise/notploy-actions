@@ -43,9 +43,13 @@ const action = parse(readFileSync(resolve(root, "action.yml"), "utf8"));
 
 if (!isNonEmptyString(action.name)) {
   fail("name must be a non-empty string");
+} else if (action.name.length > 35) {
+  fail(`name must be at most 35 characters, got ${action.name.length}`);
 }
 if (!isNonEmptyString(action.description)) {
   fail("description must be a non-empty string");
+} else if (action.description.length >= 125) {
+  fail(`description must be less than 125 characters, got ${action.description.length}`);
 }
 for (const key of Object.keys(action)) {
   if (!allowedTopLevel.has(key)) {
