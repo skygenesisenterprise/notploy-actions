@@ -1,7 +1,11 @@
 name: Release
 
-# Publishing is tag driven: pushing `v1.2.3` moves the floating `v1.2` and `v1`
-# tags so workflows can pin a major (`@v1`) and still receive fixes.
+# Publishing is tag driven: pushing `v2.1.0` moves the floating `v2.1` and `v2`
+# tags so workflows can pin a major (`@v2`) and still receive fixes.
+#
+# The v1 line is frozen. A `v1.x.y` tag still moves `v1.x` and `v1` (that is how
+# v1 consumers receive fixes) but skips the v2 verification gates and is never
+# retargeted to the TypeScript implementation.
 
 on:
   push:
@@ -16,8 +20,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Verify the release commit
+    if: ${{ !startsWith(github.ref_name, 'v1.') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint and typecheck
+        run: |
+          pnpm lint
+          pnpm typecheck
+
+      - name: Test
+        run: |
+          pnpm test
+          pnpm test:e2e
+
+      - name: Validate the published contract
+        run: |
+          pnpm validate:action
+          pnpm build:check
+
   publish:
     name: Move the floating tags
+    needs: verify
+    # A skipped `verify` is the v1 path; a failed one must block the release.
+    if: ${{ always() && (needs.verify.result == 'success' || needs.verify.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

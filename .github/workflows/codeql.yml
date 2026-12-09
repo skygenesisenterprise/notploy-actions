@@ -35,9 +35,10 @@ jobs:
           # GitHub Actions workflows.
           - language: actions
             build-mode: none
-          # Go: a single module, so autobuild works.
-          - language: go
-            build-mode: autobuild
+          # The TypeScript workspace and the committed bundle. No build is
+          # required: CodeQL extracts the sources directly.
+          - language: javascript-typescript
+            build-mode: none
     steps:
       - uses: actions/checkout@v6
         with:
@@ -48,8 +49,6 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-          # Dependency vendoring is not used: the Go module downloads its own
-          # dependencies and the Actions analysis reads workflow files.
           queries: security-extended,security-and-quality
 
       - name: Perform CodeQL analysis

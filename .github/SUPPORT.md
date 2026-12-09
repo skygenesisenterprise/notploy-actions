@@ -1,59 +1,31 @@
 # Support
 
-Thank you for using **Aether Account** — an open-source git management platform developed and maintained by [Sky Genesis Enterprise](https://skygenesisenterprise.com).
+**Notploy Actions** is the official CI/CD integration for
+[Notploy](https://github.com/skygenesisenterprise/notploy), maintained by
+[Sky Genesis Enterprise](https://skygenesisenterprise.com).
 
-We’re committed to providing a great experience, and there are several ways you can get support depending on your needs:
+## Community support
 
----
+- 💬 [Discord](https://discord.gg/GUkDugVh34) — questions, setup help and
+  deployment discussions.
+- 🐞 [GitHub Issues](https://github.com/skygenesisenterprise/notploy-actions/issues) —
+  bug reports and feature requests.
+- 📚 [Notploy documentation](https://docs.notploy.com) — the platform, the API
+  and the deployment model.
+- 📄 [`docs/troubleshooting.md`](../docs/troubleshooting.md) — the error
+  messages this action produces and what to check first.
 
-## 🆓 Community Support
+When opening an issue, include the action version (`@v1` / `@v2`), the inputs
+you used (**never the secret values**), the step log and the relevant outputs.
 
-If you're using the open-source version of Aether Account and need help with:
+## Commercial support
 
-- Installation
-- Configuration
-- General troubleshooting
-- Feature discussions
+Priority fixes, custom integrations, deployment support and SLA-backed
+assistance are available from Sky Genesis Enterprise:
 
-Please use one of the following channels:
+📧 [support@skygenesisenterprise.com](mailto:support@skygenesisenterprise.com)
 
-- 💬 [GitHub Discussions](https://github.com/skygenesisenterprise/aether-account/discussions)
-- 🐞 [GitHub Issues](https://github.com/skygenesisenterprise/aether-account/issues) – for bug reports only
-- 📚 [Documentation](https://wiki.skygenesisenterprise.com)
+## Security
 
-Our community and contributors will do their best to assist.
-
----
-
-## 💼 Commercial Support
-
-If you are using Aether Mail in a professional or production environment and require:
-
-- Priority bug fixes
-- Custom integrations
-- Deployment support
-- SLA-backed assistance
-- Feature development
-
-We offer commercial support and enterprise packages.
-
-📧 Contact us at [support@skygenesisenterprise.com](mailto:support@skygenesisenterprise.com) for more information.
-
----
-
-## 🔐 Security Concerns
-
-If you discover a security vulnerability, please **do not open a public issue**.
-
-Instead, report it responsibly to our security team:
-
-🔒 [security@skygenesisenterprise.com](mailto:security@skygenesisenterprise.com)
-
----
-
-## 🙏 Contributing
-
-Want to help improve Aether Account?  
-Check out our [CONTRIBUTING.md](./CONTRIBUTING.md) guide for how to get started.
-
-Thanks for supporting open-source!
+Do not open a public issue for a vulnerability. Follow the private reporting
+instructions in [`SECURITY.md`](../SECURITY.md).

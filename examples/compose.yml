@@ -1,0 +1,31 @@
+name: Deploy Compose service
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bot/guild/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notploy-guild-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Deploy guild through the manifest
+        uses: skygenesisenterprise/notploy-actions@v2
+        with:
+          endpoint: ${{ secrets.NOTPLOY_URL }}
+          api-key: ${{ secrets.NOTPLOY_API_KEY }}
+          config: notploy.yml
+          service: guild
+          environment: prod
+          wait: true

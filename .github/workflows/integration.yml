@@ -4,9 +4,8 @@ name: Integration
 # manual on purpose: it deploys something, so a human decides when.
 #
 # Requirements:
-#   - repository secret NOTPLOY_API_KEY holding a Notploy API key (a CI/CD
-#     token is required for `api-mode: cicd`);
-#   - an application id or name on the instance you point it at.
+#   - repository secret NOTPLOY_API_KEY holding a Notploy CI/CD token;
+#   - a target (manifest alias or stable id) that the token may deploy.
 
 on:
   workflow_dispatch:
@@ -15,16 +14,23 @@ on:
         description: Base URL of the Notploy instance, e.g. https://notploy.example.com
         required: true
         type: string
-      application-id:
-        description: Application id, appName or dashboard name to deploy
+      service:
+        description: Manifest alias, panel-authorized alias or stable target id
         required: true
         type: string
+      service-type:
+        description: Target type when the service is a stable id
+        type: choice
+        options:
+          - application
+          - compose
+        default: application
       project:
         description: Optional project id or name (CI/CD API only)
         required: false
         type: string
       environment:
-        description: Optional environment id or name (CI/CD API only)
+        description: Optional channel or environment selector
         required: false
         type: string
       api-mode:
@@ -35,12 +41,22 @@ on:
           - cicd
           - legacy
         default: auto
+      reporting-mode:
+        description: How the outcome is published on GitHub
+        type: choice
+        options:
+          - auto
+          - commit-status
+          - deployments
+          - both
+          - none
+        default: commit-status
       wait:
         description: Wait for the deployment to reach a final state
         type: boolean
         default: true
       timeout:
-        description: Maximum time to wait, as a Go duration
+        description: Maximum time to wait, as a duration
         type: string
         default: 30m
       cancel-on-timeout:
@@ -51,6 +67,7 @@ on:
 permissions:
   contents: read
   statuses: write
+  deployments: write
 
 concurrency:
   group: integration
@@ -72,10 +89,12 @@ jobs:
         with:
           endpoint: ${{ inputs.endpoint }}
           api-key: ${{ secrets.NOTPLOY_API_KEY }}
-          application-id: ${{ inputs.application-id }}
+          service: ${{ inputs.service }}
+          service-type: ${{ inputs.service-type }}
           project: ${{ inputs.project }}
           environment: ${{ inputs.environment }}
           api-mode: ${{ inputs.api-mode }}
+          reporting-mode: ${{ inputs.reporting-mode }}
           wait: ${{ inputs.wait }}
           timeout: ${{ inputs.timeout }}
           cancel-on-timeout: ${{ inputs.cancel-on-timeout }}
@@ -90,6 +109,12 @@ jobs:
           LOGS_URL: ${{ steps.deploy.outputs.deployment-logs-url }}
           DEPLOYMENT_ENVIRONMENT: ${{ steps.deploy.outputs.deployment-environment }}
           IDEMPOTENT: ${{ steps.deploy.outputs.deployment-idempotent }}
+          ACCEPTED: ${{ steps.deploy.outputs.deployment-accepted }}
+          MODE: ${{ steps.deploy.outputs.deployment-mode }}
+          SERVICE: ${{ steps.deploy.outputs.deployment-service }}
+          PROJECT: ${{ steps.deploy.outputs.deployment-project }}
+          REVISION: ${{ steps.deploy.outputs.deployment-revision }}
+          CORRELATION_ID: ${{ steps.deploy.outputs.deployment-correlation-id }}
         run: |
           {
             echo "### Notploy integration run"
@@ -98,9 +123,15 @@ jobs:
             echo "| --- | --- |"
             printf '| deployment-id | %s |\n' "${DEPLOYMENT_ID}"
             printf '| deployment-status | %s |\n' "${DEPLOYMENT_STATUS}"
+            printf '| deployment-accepted | %s |\n' "${ACCEPTED}"
+            printf '| deployment-mode | %s |\n' "${MODE}"
             printf '| deployment-url | %s |\n' "${DEPLOYMENT_URL}"
             printf '| deployment-details-url | %s |\n' "${DETAILS_URL}"
             printf '| deployment-logs-url | %s |\n' "${LOGS_URL}"
             printf '| deployment-environment | %s |\n' "${DEPLOYMENT_ENVIRONMENT}"
+            printf '| deployment-service | %s |\n' "${SERVICE}"
+            printf '| deployment-project | %s |\n' "${PROJECT}"
+            printf '| deployment-revision | %s |\n' "${REVISION}"
+            printf '| deployment-correlation-id | %s |\n' "${CORRELATION_ID}"
             printf '| deployment-idempotent | %s |\n' "${IDEMPOTENT}"
           } >> "${GITHUB_STEP_SUMMARY}"

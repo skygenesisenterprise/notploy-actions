@@ -1,49 +1,53 @@
-# Developer commands for the Notploy GitHub Action.
-# `make check` mirrors what the CI runs.
+# Developer commands for Notploy Actions (v2).
+#
+# `make check` mirrors what CI runs and is the gate before a pull request.
 
-BINARY  := bin/notploy-action
-VERSION ?= dev
-IMAGE   ?= notploy-action
+PNPM ?= pnpm
 
-.PHONY: all build test fmt fmt-check vet lint actionlint validate check image clean
+.PHONY: all install lint format typecheck test test-e2e build build-check \
+	validate actionlint check clean legacy-test
 
 all: check
 
-build:
-	go build -trimpath -ldflags "-s -w -X github.com/skygenesisenterprise/notploy-actions/internal/version.Version=$(VERSION)" -o $(BINARY) ./cmd/notploy-action
-
-test:
-	go test ./... -count=1
-
-fmt:
-	gofmt -w cmd internal
-
-fmt-check:
-	@unformatted="$$(gofmt -l cmd internal)"; \
-	if [ -n "$$unformatted" ]; then \
-		echo "not gofmt-formatted:"; \
-		echo "$$unformatted"; \
-		exit 1; \
-	fi
-
-vet:
-	go vet ./...
+install:
+	$(PNPM) install --frozen-lockfile
 
 lint:
-	go run github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8 run ./...
+	$(PNPM) lint
+
+format:
+	$(PNPM) format
+
+typecheck:
+	$(PNPM) typecheck
+
+test:
+	$(PNPM) test
+
+test-e2e:
+	$(PNPM) test:e2e
+
+build:
+	$(PNPM) build
+
+# Fails when the committed bundle does not match a fresh build.
+build-check:
+	$(PNPM) build:check
+
+# Validates action.yml offline: node24 runtime, input/output descriptions, and
+# action.yml ↔ packages/config ↔ packages/providers/github parity.
+# `@action-validator/cli@0.6.0` predates `node24` and rejects a valid action.
+validate:
+	$(PNPM) validate:action
 
 actionlint:
-	go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+	go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/*.yml examples/*.yml
 
-# The npm package of that name is a different project; the CLI is
-# `@action-validator/cli`, whose binary is `action-validator`.
-validate:
-	npx -y @action-validator/cli@0.6.0 action.yml
+check: lint typecheck test validate build-check test-e2e actionlint
 
-check: fmt-check vet test lint validate actionlint
-
-image:
-	docker build --build-arg VERSION=$(VERSION) -t $(IMAGE):$(VERSION) .
+# The archived v1 action is outside the workspace; build it from its own module.
+legacy-test:
+	cd legacy/go-v1 && go test ./... -count=1
 
 clean:
-	rm -rf bin
+	rm -rf dist node_modules

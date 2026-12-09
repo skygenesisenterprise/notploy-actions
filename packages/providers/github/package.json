@@ -1,0 +1,17 @@
+{
+  "name": "@notploy/provider-github",
+  "version": "2.0.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@notploy/client": "workspace:*",
+    "@notploy/config": "workspace:*",
+    "@notploy/core": "workspace:*"
+  }
+}

@@ -1,15 +1,6 @@
 # Improvement
 
-<!--
-The PR title is validated by .github/workflows/commitlint.yml and must follow
-Conventional Commits. Pick the type that matches the change:
-  perf   — measurable speed or resource win
-  refactor — structure, no behavior change
-  fix    — the change also corrects a defect
-  feat   — it adds a capability after all
-Allowed types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert.
-Casing is not enforced.
--->
+<!-- Keep the title in Conventional Commits format (`perf:`, `refactor:`, `fix:`, `feat:`). -->
 
 ## Summary
 
@@ -25,7 +16,7 @@ Casing is not enforced.
 
 ## What changed and why
 
-<!-- The approach, and the reasoning. Call out the trade-offs you accepted. -->
+<!-- The approach and the reasoning. Call out the trade-offs you accepted. -->
 
 ## Expected impact
 
@@ -37,20 +28,21 @@ Casing is not enforced.
 
 ## Tests
 
-<!-- New or updated tests, and what they cover. `pnpm test` runs the vitest suite in apps/notploy/__test__. -->
+<!-- New or updated tests, and what they cover. -->
 
 ## Compatibility
 
-<!-- Does this change documented behavior, configuration, or an API response shape? Write "No" if not. -->
+<!-- Does this change documented behavior, an input, an output, or an API response shape? Write "No" if not. -->
 
 ## Documentation
 
-<!-- Link the docs pages you added or updated, or say "Not needed". -->
+<!-- Link the docs you updated, or say "Not needed". -->
 
 ## Checklist
 
 - [ ] `pnpm lint` passes
 - [ ] `pnpm typecheck` passes
-- [ ] `pnpm test` passes, or the change has no test impact
-- [ ] Added a changeset (`pnpm changeset`) if this is a user-facing change
-- [ ] No secrets, tokens, credentials, `.env` values, private hostnames, or personal data in the diff
+- [ ] `pnpm test` passes
+- [ ] `pnpm validate:action` passes when `action.yml` changed
+- [ ] `pnpm build` ran and `dist/index.cjs` is committed when packages/ changed
+- [ ] No secrets, tokens, credentials, private hostnames or personal data in the diff

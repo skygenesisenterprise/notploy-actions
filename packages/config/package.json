@@ -1,0 +1,16 @@
+{
+  "name": "@notploy/config",
+  "version": "2.0.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@notploy/client": "workspace:*",
+    "yaml": "^2.9.1"
+  }
+}

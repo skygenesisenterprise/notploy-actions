@@ -1,0 +1,37 @@
+name: Trigger without waiting
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    outputs:
+      deployment-id: ${{ steps.deploy.outputs.deployment-id }}
+      status: ${{ steps.deploy.outputs.deployment-status }}
+    steps:
+      - name: Trigger the deployment
+        id: deploy
+        uses: skygenesisenterprise/notploy-actions@v2
+        with:
+          endpoint: ${{ secrets.NOTPLOY_URL }}
+          api-key: ${{ secrets.NOTPLOY_API_KEY }}
+          service: ${{ secrets.NOTPLOY_SERVICE }}
+          service-type: application
+          wait: false
+
+      # `deployment-accepted: true` only means the request was accepted: the
+      # final state is unknown, so this step must not treat it as success.
+      - name: Show the accepted deployment
+        env:
+          DEPLOYMENT_ID: ${{ steps.deploy.outputs.deployment-id }}
+          STATUS: ${{ steps.deploy.outputs.deployment-status }}
+          ACCEPTED: ${{ steps.deploy.outputs.deployment-accepted }}
+        run: |
+          echo "deployment=${DEPLOYMENT_ID}"
+          echo "status=${STATUS}"
+          echo "accepted=${ACCEPTED}"

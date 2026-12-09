@@ -1,0 +1,38 @@
+name: Deploy an environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target channel
+        type: choice
+        required: true
+        options: [staging, production]
+      service:
+        description: Manifest service alias
+        type: string
+        required: true
+        default: api
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Deploy ${{ inputs.service }} to ${{ inputs.environment }}
+        uses: skygenesisenterprise/notploy-actions@v2
+        with:
+          endpoint: ${{ secrets.NOTPLOY_URL }}
+          api-key: ${{ secrets.NOTPLOY_API_KEY }}
+          config: notploy.yml
+          service: ${{ inputs.service }}
+          environment: ${{ inputs.environment }}
+          title: Deploy ${{ inputs.service }} to ${{ inputs.environment }}
+          github-token: ${{ github.token }}
+          github-status-context: notploy/${{ inputs.service }}

@@ -14,8 +14,61 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Go
+  quality:
+    name: Lint, types, tests and bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Validate action.yml
+        run: pnpm validate:action
+
+      - name: Check the committed bundle is fresh
+        run: pnpm build:check
+
+      - name: End-to-end tests
+        run: pnpm test:e2e
+
+  workflows:
+    name: Workflows and examples
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows and examples
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/*.yml examples/*.yml
+
+  legacy-v1:
+    name: Archived v1 (Go)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,73 +78,13 @@ jobs:
 
       - uses: actions/setup-go@v6
         with:
-          go-version-file: go.mod
+          go-version-file: legacy/go-v1/go.mod
           cache: false
 
-      - name: Check formatting
+      # The v1 line is frozen but must keep building: published @v1 tags point
+      # at it. It lives outside the pnpm workspace on purpose.
+      - name: Test the archived implementation
+        working-directory: legacy/go-v1
         run: |
-          unformatted="$(gofmt -l cmd internal)"
-          if [ -n "$unformatted" ]; then
-            echo "::error::These files are not gofmt-formatted:"
-            echo "$unformatted"
-            exit 1
-          fi
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: Test
-        run: go test ./... -count=1
-
-      - name: Lint
-        run: go run github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8 run ./...
-
-  action:
-    name: Action metadata and workflows
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - name: Validate action.yml
-        # `npx @action-validator/cli` is the CLI of @action-validator/core; the
-        # unrelated `action-validator` package on npm is a different project.
-        run: npx -y @action-validator/cli@0.6.0 action.yml
-
-      - name: Lint workflows
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
-
-  container:
-    name: Container image
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-
-      - name: Build the action image
-        run: docker build --build-arg VERSION=ci -t notploy-action:ci .
-
-      - name: Smoke test the binary
-        # Running it without inputs must fail with a readable configuration
-        # error, not a crash: that is what a misconfigured workflow sees.
-        run: |
-          set +e
-          output="$(docker run --rm --entrypoint /usr/local/bin/notploy-action notploy-action:ci 2>&1)"
-          code=$?
-          set -e
-          echo "$output"
-          if [ "$code" -ne 1 ]; then
-            echo "::error::expected exit code 1 for a run without inputs, got $code"
-            exit 1
-          fi
-          case "$output" in
-            *"missing required input"*) ;;
-            *)
-              echo "::error::the binary did not report the missing inputs"
-              exit 1
-              ;;
-          esac
+          go vet ./...
+          go test ./... -count=1

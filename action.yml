@@ -1,7 +1,8 @@
 name: Notploy Deployment
 description: >-
-  Deploy an application to a Notploy instance from GitHub Actions, wait for the
-  result and report it back to the run (outputs, job summary, commit status).
+  Deploy an application or compose service to a Notploy instance from GitHub
+  Actions, wait for the result and report it back to the run (outputs, job
+  summary, commit status or GitHub Deployment).
 author: Sky Genesis Enterprise
 
 branding:
@@ -17,23 +18,23 @@ inputs:
     required: true
   api-key:
     description: >-
-      Notploy API key, sent as the `x-api-key` header. Store it as a repository
-      or environment secret and reference that secret from the workflow; the
-      value is masked in the logs.
+      Notploy CI/CD token, sent as the `x-api-key` header. Store it as a
+      repository or environment secret and reference that secret from the
+      workflow; the value is masked in the logs.
     required: true
-  application-id:
+  service:
     description: >-
-      Notploy application to deploy: its id, `appName`, or the name shown in
-      the dashboard. All are accepted by both API surfaces.
-    required: true
-  api-mode:
-    description: >-
-      Which Notploy API to use. `auto` (default) prefers the CI/CD API and
-      falls back to the classic endpoints when the instance or the credential
-      has no CI/CD API; `cicd` requires it and fails instead of falling back;
-      `legacy` only uses the classic endpoints.
+      Service to deploy: an alias declared in the `config` file, an alias
+      authorized by the Notploy panel, or a stable target id. Mutually
+      exclusive with `application-id`. When the alias is not declared in the
+      config file, `service-type` is required.
     required: false
-    default: auto
+  service-type:
+    description: >-
+      Explicit target type: `application` or `compose`. Required when `service`
+      is a stable id that no config alias declares; rejected when it conflicts
+      with the config file.
+    required: false
   project:
     description: >-
       Project the deployment belongs to (id or name), used to scope the CI/CD
@@ -42,8 +43,30 @@ inputs:
     required: false
   environment:
     description: >-
-      Environment to deploy to (id or name), used to scope the CI/CD request.
-      Ignored by the classic endpoints.
+      Requested channel or native environment selector (id or name), for
+      example `production` or `staging`. For a compose target with channels it
+      selects the channel to deploy. Ignored by the classic endpoints.
+    required: false
+  application-id:
+    description: >-
+      Deprecated v1-compatible alias for an Application target: its id,
+      `appName`, or the name shown in the dashboard. Use `service` instead.
+      Mutually exclusive with `service`.
+    required: false
+  ref:
+    description: >-
+      Ref to record with the deployment. Defaults to the runner's `GITHUB_REF`.
+      Maximum 300 characters.
+    required: false
+  revision:
+    description: >-
+      Immutable commit revision to deploy, as a 7 to 64 character hexadecimal
+      sha. Defaults to the runner's verified `GITHUB_SHA`.
+    required: false
+  config:
+    description: >-
+      Optional path to a versioned `notploy.yml` manifest, relative to the
+      repository root, that maps service aliases and channels to targets.
     required: false
   title:
     description: >-
@@ -57,41 +80,52 @@ inputs:
     required: false
   metadata:
     description: >-
-      Send the GitHub run context (repository, commit, ref, workflow, run) to
-      Notploy, which links the deployment back to this run. Requires the CI/CD
-      API, so `false` forces `api-mode: legacy`.
+      Send the CI run context (repository, commit, ref, workflow, run) to
+      Notploy, which links the deployment back to this run. Required by the
+      CI/CD API, so `false` forces `api-mode: legacy`.
     required: false
     default: "true"
+  api-mode:
+    description: >-
+      API surface to use. `auto` (default) prefers the CI/CD API and falls back
+      to the classic Application endpoints only when the instance or token has
+      no CI/CD surface. `cicd` requires the CI/CD API. `legacy` uses the classic
+      endpoints only. `metadata: false` forces `legacy`.
+    required: false
+    default: auto
   idempotency-key:
     description: >-
-      Key that makes this run equal exactly one deployment on the CI/CD API:
-      retries of the same request replay the original deployment instead of
-      queueing a second one. Defaults to `gha-<run id>-<run attempt>`. Has no
-      effect on the classic endpoints, which are never retried.
+      Key that makes one workflow attempt equal exactly one deployment of one
+      target: retries replay the original deployment instead of queueing a
+      second one. Defaults to a key derived from the run, attempt, target and
+      operation. Has no effect on the classic endpoints, which are never
+      retried.
     required: false
   wait:
     description: >-
       Wait for the deployment to reach a final state. When `false`, the step
-      returns as soon as the deployment is accepted and the status output is
-      `triggered`.
+      returns as soon as the deployment is accepted: the status output is
+      `triggered` (or the observed state) and `deployment-accepted` is `true`;
+      this is not a success signal.
     required: false
     default: "true"
   timeout:
     description: >-
-      Maximum time to wait for the deployment, as a Go duration (`30m`, `90s`,
-      `1h`). Only used when `wait` is `true`.
+      Maximum time to wait for the deployment, as a duration (`30m`, `90s`,
+      `1h`, `1h30m`). Only used when `wait` is `true`. Maximum 24h.
     required: false
     default: 30m
   poll-interval:
     description: >-
-      Delay between two deployment status lookups, as a Go duration (`5s`,
-      `15s`). Minimum `1s`.
+      Delay between two deployment status lookups, as a duration (`5s`,
+      `15s`). Minimum `1s`, maximum `5m`.
     required: false
     default: 5s
   cancel-on-timeout:
     description: >-
       Cancel the deployment in Notploy when the wait gives up or the job is
       cancelled, instead of leaving it running without anyone following it.
+      The classic API cannot cancel a deployment.
     required: false
     default: "false"
   log-tail:
@@ -103,17 +137,26 @@ inputs:
     default: "100"
   github-token:
     description: >-
-      Token used to publish a commit status for the deployment (requires the
-      `statuses: write` permission, for example `permissions: { contents: read,
-      statuses: write }`). Never use this as the `api-key`. The value is masked
+      Token used to publish the outcome on GitHub. Required by the
+      `commit-status`, `deployments` and `both` reporting modes. A commit status
+      needs the `statuses: write` permission; a GitHub Deployment needs
+      `deployments: write`. Never use this as the `api-key`. The value is masked
       in the logs.
     required: false
   github-status-context:
     description: >-
       Context of the published commit status. Defaults to
-      `notploy/<application-id>`; set it explicitly when several jobs deploy
-      different applications from the same repository.
+      `notploy/<service>`; set it explicitly when several jobs deploy
+      different targets from the same repository. Maximum 100 characters.
     required: false
+  reporting-mode:
+    description: >-
+      How the outcome is reported on GitHub. `auto` (default) publishes one
+      commit status when `github-token` is set; `commit-status` publishes a
+      commit status; `deployments` creates a GitHub Deployment and publishes
+      its statuses; `both` publishes both; `none` disables reporting.
+    required: false
+    default: auto
 
 outputs:
   deployment-id:
@@ -124,15 +167,15 @@ outputs:
   deployment-status:
     description: >-
       Last observed status: `queued`, `running`, `done`, `error` or `cancelled`,
-      or `triggered` when `wait` is `false`.
+      or `triggered` when `wait` is `false` and no state was observed.
   deployment-url:
     description: >-
-      Public URL of the application, when it has an enabled domain. Notploy does
-      not expose a per-deployment URL.
+      Public URL of the deployed application, when it has an enabled domain.
+      Notploy does not expose a per-deployment URL.
   deployment-details-url:
     description: >-
-      Link to the application's page in the Notploy dashboard, where its
-      deployment logs are shown.
+      Link to the target's page in the Notploy dashboard, where its deployment
+      logs are shown.
   deployment-logs-url:
     description: >-
       API endpoint returning this deployment's log (authentication required;
@@ -146,9 +189,38 @@ outputs:
       `true` when the CI/CD API replayed an existing deployment instead of
       queueing a new one, `false` when it created one. Empty on the classic
       endpoints, which have no such concept.
+  deployment-accepted:
+    description: >-
+      `true` when Notploy accepted the deployment. Always check
+      `deployment-status` before treating `true` as a success.
+  deployment-mode:
+    description: >-
+      API surface that answered: `cicd` or `legacy`.
+  deployment-service:
+    description: >-
+      Service (or application) name as reported by Notploy, or the configured
+      alias.
+  deployment-service-id:
+    description: Stable service id reported by the CI/CD API, when known.
+  deployment-service-type:
+    description: >-
+      Target type reported by the CI/CD API: `application` or `compose`.
+  deployment-project:
+    description: >-
+      Project name as reported by Notploy, or the configured `project`.
+  deployment-project-id:
+    description: Stable project id reported by the CI/CD API, when known.
+  deployment-environment-id:
+    description: Stable environment id reported by the CI/CD API, when known.
+  deployment-revision:
+    description: Immutable revision Notploy actually deployed, when it reports one.
+  deployment-correlation-id:
+    description: Correlation id reported by Notploy, when known.
+  deployment-external-id:
+    description: External deployment id reported by Notploy, when known.
 
 runs:
-  # A container action keeps the runtime self-contained: the Go binary is built
-  # during the build of this image, so the runner needs neither Go nor Node.js.
-  using: docker
-  image: Dockerfile
+  # A JavaScript action: the bundle in dist/ is committed and executed by the
+  # runner's Node 24 runtime, so no install or build step is needed at use time.
+  using: node24
+  main: dist/index.cjs

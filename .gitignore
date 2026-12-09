@@ -1,6 +1,6 @@
-# Local build output
+# Local build output. `dist/` is intentionally NOT ignored: the committed
+# bundle is what the GitHub runner executes (see `.github/workflows/release.yml`).
 /notploy-action
-/dist/
 
 # Test and coverage artefacts
 *.out
@@ -88,7 +88,6 @@ out
 
 # Nuxt.js build / generate output
 .nuxt
-dist
 
 # VS Code extension packages
 *.vsix

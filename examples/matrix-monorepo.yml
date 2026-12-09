@@ -1,0 +1,47 @@
+name: Deploy selected services
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Shared repository environment
+        type: choice
+        required: true
+        options: [dev, canary, prod]
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: guild
+            project: astron-bot
+            token: NOTPLOY_GUILD_TOKEN
+          - service: protect
+            project: astron-security
+            token: NOTPLOY_PROTECT_TOKEN
+    concurrency:
+      group: notploy-${{ matrix.project }}-${{ matrix.service }}-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Deploy ${{ matrix.service }}
+        uses: skygenesisenterprise/notploy-actions@v2
+        with:
+          endpoint: ${{ vars.NOTPLOY_ENDPOINT }}
+          api-key: ${{ secrets[matrix.token] }}
+          project: ${{ matrix.project }}
+          service: ${{ matrix.service }}
+          service-type: compose
+          environment: ${{ inputs.environment }}
+          wait: true
+          github-token: ${{ github.token }}
+          reporting-mode: deployments

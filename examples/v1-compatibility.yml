@@ -1,0 +1,25 @@
+name: Deploy with the v1-compatible input
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # `application-id` is a deprecated alias for an Application target. It is
+      # mutually exclusive with `service` and cannot target Compose. Prefer
+      # `service` + `service-type` for new workflows.
+      - name: Deploy to Notploy
+        uses: skygenesisenterprise/notploy-actions@v2
+        with:
+          endpoint: ${{ secrets.NOTPLOY_URL }}
+          api-key: ${{ secrets.NOTPLOY_API_KEY }}
+          application-id: ${{ secrets.NOTPLOY_APPLICATION_ID }}

@@ -1,0 +1,27 @@
+name: Deploy with a GitHub Deployment record
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Deploy to Notploy
+        uses: skygenesisenterprise/notploy-actions@v2
+        with:
+          endpoint: ${{ secrets.NOTPLOY_URL }}
+          api-key: ${{ secrets.NOTPLOY_API_KEY }}
+          service: ${{ secrets.NOTPLOY_SERVICE }}
+          service-type: application
+          environment: production
+          reporting-mode: deployments
+          github-token: ${{ github.token }}

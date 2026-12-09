@@ -1,13 +1,17 @@
 version: 2
 updates:
-  # Go modules (the action has no third-party dependencies today; this also
-  # covers the tools the CI runs with `go run pkg@version` when they are added
-  # to go.mod).
-  - package-ecosystem: "gomod"
+  # pnpm workspace: one root lockfile for packages/*.
+  - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
 
   # GitHub Actions used by the workflows of this repository.
   - package-ecosystem: "github-actions"
@@ -15,3 +19,6 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+
+  # legacy/go-v1 is archived and unmaintained: it is intentionally not tracked
+  # here. Security fixes, when required, are handled manually on the v1 line.
