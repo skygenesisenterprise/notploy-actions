@@ -23,7 +23,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm validate:action && pnpm build && pnpm build:check && pnpm test:e2e"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@types/node": "^24.19.4",
     "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
